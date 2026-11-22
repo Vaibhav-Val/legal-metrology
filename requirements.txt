@@ -1,0 +1,41 @@
+# LegalMetro Verify — Python Dependencies
+# Install: pip install -r requirements.txt
+
+# ── Web Framework ─────────────────────────────────────────────────────────────
+fastapi==0.109.0
+uvicorn[standard]==0.27.0
+python-multipart==0.0.6         # multipart file uploads
+
+# ── Database ──────────────────────────────────────────────────────────────────
+sqlalchemy==2.0.25
+alembic==1.13.1                 # DB migrations (for production)
+
+# ── Authentication ────────────────────────────────────────────────────────────
+python-jose[cryptography]==3.3.0  # JWT
+passlib==1.7.4                    # password hashing
+bcrypt==4.0.1                     # pinned for passlib compatibility
+
+# ── Configuration ─────────────────────────────────────────────────────────────
+python-dotenv==1.0.0
+pydantic[email]==2.5.3
+
+# ── Vision (OCR + Seal Check) ─────────────────────────────────────────────────
+opencv-python==4.9.0.80
+easyocr==1.7.1                  # deep-learning OCR for scale displays
+scikit-image==0.22.0            # SSIM for seal comparison
+numpy==1.26.3
+
+# ── Crypto & Certificates ─────────────────────────────────────────────────────
+cryptography==42.0.0            # Ed25519 signing
+qrcode[pil]==7.4.2              # QR code generation
+Pillow==10.2.0                  # image processing for QR/PDF
+reportlab==4.1.0                # PDF generation
+pyzbar==0.1.1                   # QR decode (optional, for verification)
+
+# ── Testing & Demo ────────────────────────────────────────────────────────────
+pytest==7.4.4
+httpx==0.26.0                   # async HTTP client for FastAPI TestClient
+requests==2.31.0                # for demo flow script
+
+# ── Optional: PostgreSQL ──────────────────────────────────────────────────────
+# psycopg2-binary==2.9.9

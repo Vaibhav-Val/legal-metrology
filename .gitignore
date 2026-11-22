@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.Python
+venv/
+.venv/
+env/
+*.egg-info/
+dist/
+build/
+
+# LegalMetro Verify — NEVER commit these
+certs/private_key.pem
+*.pem
+.env
+
+# Database (generated at runtime)
+*.db
+*.sqlite3
+
+# Uploads (generated at runtime)
+uploads/
+
+# Node / React
+node_modules/
+frontend/dist/
+frontend/.vite/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
