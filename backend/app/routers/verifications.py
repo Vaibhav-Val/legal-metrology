@@ -25,7 +25,7 @@ from app.models import (
     User, UserRole, AuditLog, Certificate
 )
 import app.schemas as schemas
-from app.config import settings
+from app.config import settings, to_storage_relative_path, resolve_storage_path
 
 router = APIRouter(prefix="/api/verifications", tags=["verifications"])
 
@@ -70,7 +70,7 @@ def add_audit_log(db: Session, event_type: str, actor_id: str, target_id: str, d
 # ── Save uploaded file ────────────────────────────────────────────────────────
 
 def save_upload(file: UploadFile, subfolder: str) -> str:
-    """Save an uploaded file and return its absolute path."""
+    """Save an uploaded file and return its path relative to BASE_DIR."""
     dest_dir = UPLOAD_DIR / subfolder
     dest_dir.mkdir(parents=True, exist_ok=True)
     ext = Path(file.filename or "img.jpg").suffix or ".jpg"
@@ -78,7 +78,7 @@ def save_upload(file: UploadFile, subfolder: str) -> str:
     dest = dest_dir / filename
     with open(dest, "wb") as f:
         shutil.copyfileobj(file.file, f)
-    return str(dest)
+    return to_storage_relative_path(dest)
 
 
 # ── Endpoints ─────────────────────────────────────────────────────────────────
@@ -168,14 +168,16 @@ def upload_images(
     if req.status not in (VerificationStatus.requested, VerificationStatus.in_review):
         raise HTTPException(400, f"Cannot upload: request is in status '{req.status}'")
 
-    # Save files
+    # Save files (stored as relative paths in DB for portability across environments)
     display_path = save_upload(display_image, "display")
     seal_path    = save_upload(seal_image, "seals")
+    display_abs  = str(resolve_storage_path(display_path))
+    seal_abs     = str(resolve_storage_path(seal_path))
 
     # --- OCR ---
     try:
         from vision.ocr import read_weight_from_image
-        ocr = read_weight_from_image(display_path)
+        ocr = read_weight_from_image(display_abs)
     except Exception as exc:
         # OCR failure is non-fatal; inspector will enter weight manually
         from vision.ocr import OCRResult
@@ -195,8 +197,8 @@ def upload_images(
             .order_by(VerificationRequest.updated_at.desc())
             .first()
         )
-        ref_seal = prev_req.seal_image_path if prev_req else None
-        seal = check_seal(seal_path, ref_seal)
+        ref_seal = str(resolve_storage_path(prev_req.seal_image_path)) if prev_req else None
+        seal = check_seal(seal_abs, ref_seal)
     except Exception as exc:
         from vision.seal import SealResult
         seal = SealResult(match_score=0.0, passed=False, method=f"error: {exc}")

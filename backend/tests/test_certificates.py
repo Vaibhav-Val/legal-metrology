@@ -143,3 +143,35 @@ def test_canonical_json_deterministic():
     parsed = json.loads(p1)
     keys = list(parsed.keys())
     assert keys == sorted(keys), "Payload keys should be sorted"
+
+
+def test_certificate_paths_are_relative_and_resolvable(tmp_path, monkeypatch):
+    """Issued QR and PDF paths should be stored relative to BASE_DIR and resolve cleanly."""
+    priv, pub = setup_test_keys()
+    patch_key_paths(priv, pub)
+
+    import certs.certificate as cert_mod
+    from app.config import settings, resolve_storage_path
+
+    qr_dir = Path(settings.BASE_DIR) / "uploads" / "qrcodes"
+    pdf_dir = Path(settings.BASE_DIR) / "uploads" / "pdfs"
+    monkeypatch.setattr(cert_mod, "QR_DIR", qr_dir)
+    monkeypatch.setattr(cert_mod, "PDF_DIR", pdf_dir)
+
+    result = cert_mod.issue_certificate(
+        instrument_dict={"serial_number": "SN-REL-1", "instrument_type": "Platform Scale"},
+        measured_weight=25.0,
+        seal_result_dict={"score": 0.9, "passed": True},
+        inspector_id="insp-rel",
+    )
+
+    try:
+        assert not Path(result["qr_code_path"]).is_absolute()
+        assert not Path(result["pdf_path"]).is_absolute()
+        assert result["qr_code_path"].startswith("uploads/qrcodes/")
+        assert result["pdf_path"].startswith("uploads/pdfs/")
+        assert resolve_storage_path(result["qr_code_path"]).exists()
+        assert resolve_storage_path(result["pdf_path"]).exists()
+    finally:
+        resolve_storage_path(result["qr_code_path"]).unlink(missing_ok=True)
+        resolve_storage_path(result["pdf_path"]).unlink(missing_ok=True)

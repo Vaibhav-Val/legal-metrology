@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 from app.auth import get_current_user
 from app.database import get_db
 from app.models import Certificate, VerificationRequest, Instrument, User, UserRole
-from app.config import settings
+from app.config import settings, resolve_storage_path
 import app.schemas as schemas
 
 router = APIRouter(prefix="/api/certificates", tags=["certificates"])
@@ -133,12 +133,12 @@ def download_certificate_pdf(
     if not cert.pdf_path:
         raise HTTPException(404, "PDF not yet generated")
 
-    import os
-    if not os.path.exists(cert.pdf_path):
+    pdf_file = resolve_storage_path(cert.pdf_path)
+    if not pdf_file.exists():
         raise HTTPException(404, "PDF file not found on server")
 
     return FileResponse(
-        cert.pdf_path,
+        str(pdf_file),
         media_type="application/pdf",
         filename=f"certificate_{cert_id[:8]}.pdf",
     )

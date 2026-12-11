@@ -39,7 +39,7 @@ app = FastAPI(
 # ── CORS ──────────────────────────────────────────────────────────────────────
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://localhost:3000", "*"],
+    allow_origins=settings.CORS_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -51,7 +51,7 @@ uploads_dir.mkdir(exist_ok=True)
 app.mount("/uploads", StaticFiles(directory=str(uploads_dir)), name="uploads")
 
 # Mount built React frontend (created by: cd frontend && npm run build)
-frontend_dist = Path(settings.BASE_DIR) / "frontend" / "dist"
+frontend_dist = Path(settings.BASE_DIR).parent / "frontend" / "dist"
 if frontend_dist.exists():
     app.mount("/app", StaticFiles(directory=str(frontend_dist), html=True), name="frontend")
 

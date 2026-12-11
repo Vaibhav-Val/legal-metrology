@@ -13,12 +13,12 @@ Runs the complete verification workflow via the REST API:
   9.  Public verification (no auth) → VALID
 
 Pre-requisites:
-  - Server must be running: uvicorn app.main:app --reload
-  - Keys must be generated:  python certs/keygen.py
-  - DB seeded:               python scripts/seed.py
+  - Server must be running: cd backend && uvicorn app.main:app --reload
+  - Keys must be generated:  python backend/certs/keygen.py
+  - DB seeded:               python backend/scripts/seed.py
 
 Run:
-  python scripts/demo_flow.py
+  python backend/scripts/demo_flow.py
 """
 import sys
 import os
@@ -55,7 +55,7 @@ def create_placeholder_images() -> tuple:
     Create simple placeholder images for the demo.
     Uses OpenCV if available, otherwise writes minimal PNGs.
     """
-    img_dir = Path("tests/sample_images")
+    img_dir = Path(__file__).resolve().parent.parent / "tests" / "sample_images"
     img_dir.mkdir(parents=True, exist_ok=True)
 
     display_path = img_dir / "demo_display.jpg"

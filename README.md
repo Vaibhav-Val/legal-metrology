@@ -39,30 +39,43 @@ LegalMetro Verify digitizes the end-to-end verification workflow mandated by the
 ```
 legalmetro-verify/
 │
-├── app/                        # Backend (FastAPI)
-│   ├── main.py                 # App entry point, middleware, router registration
-│   ├── config.py               # Settings from .env (never hardcode secrets)
-│   ├── database.py             # SQLAlchemy engine + session
-│   ├── auth.py                 # JWT creation, bcrypt, role dependency
-│   ├── schemas.py              # Pydantic v2 request/response models
-│   ├── models/
-│   │   └── __init__.py         # All SQLAlchemy ORM models
-│   └── routers/
-│       ├── auth.py             # POST /api/auth/register, /token
-│       ├── instruments.py      # CRUD for instruments
-│       ├── verifications.py    # Verification flow + image upload + OCR
-│       ├── certificates.py     # Certificate listing + public verify endpoint
-│       └── admin.py            # Dashboard stats + audit log
+├── backend/                    # Backend (FastAPI + AI Vision + Certs)
+│   ├── app/                    # FastAPI Application
+│   │   ├── main.py             # App entry point, middleware, router registration
+│   │   ├── config.py           # Settings from .env (never hardcode secrets)
+│   │   ├── database.py         # SQLAlchemy engine + session
+│   │   ├── auth.py             # JWT creation, bcrypt, role dependency
+│   │   ├── schemas.py          # Pydantic v2 request/response models
+│   │   ├── models/
+│   │   │   └── __init__.py     # All SQLAlchemy ORM models
+│   │   ├── routers/
+│   │   │   ├── auth.py         # POST /api/auth/register, /token
+│   │   │   ├── instruments.py  # CRUD for instruments
+│   │   │   ├── verifications.py# Verification flow + image upload + OCR
+│   │   │   ├── certificates.py # Certificate listing + public verify endpoint
+│   │   │   └── admin.py        # Dashboard stats + audit log
+│   │   └── static/
+│   │       └── portal.html     # Interactive single-page web portal
+│   ├── vision/                 # AI Vision Module
+│   │   ├── ocr.py              # OpenCV preprocessing + EasyOCR weight reading
+│   │   └── seal.py             # ORB + SSIM seal comparison
+│   ├── certs/                  # Digital Certificate Module
+│   │   ├── keygen.py           # One-time key pair generation
+│   │   └── certificate.py      # Sign, verify, QR, PDF export
+│   ├── scripts/
+│   │   ├── seed.py             # Create demo users + instruments
+│   │   └── demo_flow.py        # Full end-to-end API demo script
+│   ├── tests/
+│   │   ├── test_auth.py        # Password hashing + JWT tests
+│   │   ├── test_certificates.py# Ed25519 sign/verify/tamper tests
+│   │   ├── test_audit_chain.py # Hash-chain integrity tests
+│   │   ├── test_ocr_regex.py   # OCR weight regex tests
+│   │   └── sample_images/      # Place test images here
+│   ├── uploads/                # Uploaded images, QR codes, and PDFs
+│   ├── requirements.txt
+│   └── .env.example            # Copy to .env and fill in values
 │
-├── vision/                     # AI Vision Module
-│   ├── ocr.py                  # OpenCV preprocessing + EasyOCR weight reading
-│   └── seal.py                 # ORB + SSIM seal comparison
-│
-├── certs/                      # Digital Certificate Module
-│   ├── keygen.py               # One-time key pair generation
-│   └── certificate.py          # Sign, verify, QR, PDF export
-│
-├── frontend/                   # React (Vite + TypeScript)
+├── frontend/                   # Frontend (React + Vite + TypeScript)
 │   ├── src/
 │   │   ├── App.tsx             # Router + protected routes
 │   │   ├── api.ts              # Axios instance with JWT interceptor
@@ -76,19 +89,6 @@ legalmetro-verify/
 │   │       └── VerifyPublic.tsx     # Public certificate scan page
 │   └── package.json
 │
-├── scripts/
-│   ├── seed.py                 # Create demo users + instruments
-│   └── demo_flow.py            # Full end-to-end API demo script
-│
-├── tests/
-│   ├── test_auth.py            # Password hashing + JWT tests
-│   ├── test_certificates.py    # Ed25519 sign/verify/tamper tests
-│   ├── test_audit_chain.py     # Hash-chain integrity tests
-│   ├── test_ocr_regex.py       # OCR weight regex tests
-│   └── sample_images/          # Place test images here
-│
-├── requirements.txt
-├── .env.example                # Copy to .env and fill in values
 ├── .gitignore
 └── README.md
 ```
@@ -114,7 +114,7 @@ venv\Scripts\activate          # Windows
 ### 2. Install Python Dependencies
 
 ```bash
-pip install -r requirements.txt
+pip install -r backend/requirements.txt
 ```
 
 > **Note:** EasyOCR downloads a ~200 MB model on first use. The system works without it
@@ -123,31 +123,31 @@ pip install -r requirements.txt
 ### 3. Configure Environment
 
 ```bash
-copy .env.example .env         # Windows
-# cp .env.example .env         # Linux/Mac
+copy backend\.env.example backend\.env         # Windows
+# cp backend/.env.example backend/.env         # Linux/Mac
 ```
 
-Edit `.env` and change `SECRET_KEY` to a random string.
+Edit `backend/.env` and change `SECRET_KEY` to a random string.
 
 ### 4. Generate Ed25519 Key Pair
 
 ```bash
-python certs/keygen.py
+python backend/certs/keygen.py
 ```
 
-This creates `certs/private_key.pem` and `certs/public_key.pem`.  
+This creates `backend/certs/private_key.pem` and `backend/certs/public_key.pem`.  
 ⚠️ **Never commit `private_key.pem` to git** (it's in `.gitignore`).
 
 ### 5. Seed the Database with Demo Data
 
 ```bash
-python scripts/seed.py
+python backend/scripts/seed.py
 ```
 
 ### 6. Start the Backend Server
 
 ```bash
-uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+uvicorn app.main:app --app-dir backend --reload --host 0.0.0.0 --port 8000
 ```
 
 API docs: http://localhost:8000/api/docs
@@ -180,7 +180,7 @@ Frontend: http://localhost:5173
 
 Run the automated demo script (server must be running):
 ```bash
-python scripts/demo_flow.py
+python backend/scripts/demo_flow.py
 ```
 
 **Manual demo steps:**
@@ -259,7 +259,7 @@ Verify at: `GET /api/admin/audit-log/verify`
 ## Running Tests
 
 ```bash
-pytest tests/ -v
+pytest backend/tests/ -v
 ```
 
 Test suites:

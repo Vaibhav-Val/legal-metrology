@@ -22,7 +22,7 @@ from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
 
-from app.config import settings
+from app.config import settings, to_storage_relative_path, resolve_storage_path
 
 # ── Output directories (created on import) ────────────────────────────────────
 CERT_DIR = Path(settings.BASE_DIR) / "uploads" / "certificates"
@@ -107,7 +107,7 @@ def verify_certificate(payload_json: str, signature_hex: str) -> bool:
 def generate_qr_code(cert_id: str) -> str:
     """
     Generate a QR code PNG containing the public verification URL.
-    Returns the absolute file path.
+    Returns the path relative to BASE_DIR.
 
     Scan URL: {BASE_URL}/verify/{cert_id}
     """
@@ -123,9 +123,9 @@ def generate_qr_code(cert_id: str) -> str:
     qr.make(fit=True)
     img = qr.make_image(fill_color="black", back_color="white")
 
-    file_path = str(QR_DIR / f"{cert_id}.png")
-    img.save(file_path)
-    return file_path
+    file_path = QR_DIR / f"{cert_id}.png"
+    img.save(str(file_path))
+    return to_storage_relative_path(file_path)
 
 
 # ── PDF Export ────────────────────────────────────────────────────────────────
@@ -216,10 +216,11 @@ def generate_pdf(cert_id: str, payload: dict, qr_path: str) -> str:
         story.append(Spacer(1, 0.6 * cm))
 
         # QR code
+        qr_abs = str(resolve_storage_path(qr_path))
         story.append(Paragraph("<b>Scan to verify this certificate online:</b>", styles["Normal"]))
         story.append(Spacer(1, 0.2 * cm))
-        if os.path.exists(qr_path):
-            story.append(Image(qr_path, width=4 * cm, height=4 * cm))
+        if os.path.exists(qr_abs):
+            story.append(Image(qr_abs, width=4 * cm, height=4 * cm))
         story.append(Spacer(1, 0.2 * cm))
         story.append(Paragraph(f"{settings.BASE_URL}/verify/{cert_id}", styles["Normal"]))
         story.append(Spacer(1, 0.6 * cm))
@@ -244,9 +245,9 @@ def generate_pdf(cert_id: str, payload: dict, qr_path: str) -> str:
             f.write("=" * 60 + "\n")
             f.write(f"Certificate ID: {cert_id}\n\n")
             f.write(json.dumps(payload, indent=2))
-        return txt_path
+        return to_storage_relative_path(txt_path)
 
-    return pdf_path
+    return to_storage_relative_path(pdf_path)
 
 
 # ── Orchestrator ──────────────────────────────────────────────────────────────
